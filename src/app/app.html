@@ -17,7 +17,7 @@
         הוספה, עריכה ומחיקה של סדנאות
       </p>
     </div>
-    <button pButton (click)="OpenAddDialog()">הוספת סדנה</button>
+    <button pButton (click)="openAddDialog()">הוספת סדנה</button>
   </div>
 
 
@@ -118,7 +118,15 @@
 <div class="col-12">
   <label for="name" class="form-label">שם הסדנה</label>
   <input pInputText id="name"
-         formControlName="name" class="w-100">
+         formControlName="name" class="w-100"
+         [class.ng-dirty]="isInvalid('name')">
+  @if (isInvalid('name')) {
+    @if (workshopForm.get('name')?.hasError('required')) {
+      <small class="text-danger">שם הסדנה הוא שדה חובה</small>
+    } @else if (workshopForm.get('name')?.hasError('minlength')) {
+      <small class="text-danger">השם צריך להכיל לפחות 2 תווים</small>
+    }
+  }
 </div>
 
 <div class="col-12 col-md-6">
@@ -131,6 +139,9 @@
     placeholder="בחרי קטגוריה"
     styleClass="w-100">
   </p-select>
+  @if (isInvalid('category')) {
+    <small class="text-danger">יש לבחור קטגוריה</small>
+  }
 </div>
 
 <div class="col-12 col-md-6">
@@ -140,6 +151,9 @@
     dateFormat="dd/mm/yy"
     styleClass="w-100">
   </p-datepicker>
+  @if (isInvalid('date')) {
+    <small class="text-danger">יש לבחור תאריך</small>
+  }
 </div>
 
 <div class="col-12 col-md-6">
@@ -149,6 +163,9 @@
     [min]="1"
     [showButtons]="true">
   </p-inputnumber>
+  @if (isInvalid('maxParticipants')) {
+    <small class="text-danger">מספר המקומות חייב להיות לפחות 1</small>
+  }
 </div>
 
 <div class="col-12 d-flex align-items-center gap-2">
@@ -161,11 +178,11 @@
 <div class="col-12 d-flex justify-content-end gap-2">
   <button pButton type="button"
     severity="secondary" [outlined]="true"
-    (onClick)="dialogVisible = false">
+    (click)="dialogVisible = false">
     ביטול
   </button>
-  <button pButton type="submit"
-    label="isEditMode ? 'עדכון' : 'שמירה'" >label
+  <button pButton type="submit">
+    {{ isEditMode ? 'שמירת שינויים' : 'הוספה' }}
   </button>
 </div>
 

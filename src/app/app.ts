@@ -61,7 +61,14 @@ export class App {
     }
   }
 
-  OpenAddDialog(): void {
+  // בודקת אם להציג שגיאה בשדה: רק אם השדה לא תקין והמשתמשת כבר נגעה בו
+  isInvalid(field: string): boolean {
+    const control = this.workshopForm.get(field);
+    return !!control && control.invalid && control.touched;
+  }
+
+  // הוספה: טופס ריק
+  openAddDialog(): void {
     this.isEditMode = false;
     this.editingId = undefined;
     this.dialogVisible = true;
@@ -74,11 +81,15 @@ export class App {
     });
   }
 
+  // עריכה: הטופס מתמלא בנתוני הסדנה שנבחרה
   openEditDialog(workshop: Workshop): void {
-  this.isEditMode = true;
-  this.editingId = workshop.id;
-  this.workshopForm.patchValue(workshop);
-  this.dialogVisible = true;
+    this.isEditMode = true;
+    this.editingId = workshop.id;
+    this.workshopForm.reset({
+      ...workshop,
+      date: this.toDate(workshop.date), // ה-datepicker עובד עם Date, לא עם מחרוזת
+    });
+    this.dialogVisible = true;
   }
 
   saveWorkshop(): void {
@@ -88,17 +99,33 @@ export class App {
     }
 
     const formValue = this.workshopForm.value;
+    const date = this.toDateString(formValue.date);
 
-    if (this.isEditMode && this.editingId !== undefined) {
-      const index = this.workshops.findIndex(w => w.id === this.editingId);
-      if (index !== -1) {
-        this.workshops[index] = { id: this.editingId, ...formValue };
-      }
+    if (this.isEditMode) {
+      // עריכה: מחליפים את הסדנה הקיימת
+      this.workshops = this.workshops.map(w =>
+        w.id === this.editingId ? { ...formValue, id: w.id, date } : w
+      );
     } else {
+      // הוספה: יוצרים סדנה חדשה עם id חדש ושמים אותה בראש הרשימה כדי שתופיע מיד
       const newId = this.workshops.length > 0 ? Math.max(...this.workshops.map(w => w.id)) + 1 : 1;
-      this.workshops.push({ id: newId, ...formValue });
+      this.workshops = [{ ...formValue, id: newId, date }, ...this.workshops];
     }
 
     this.dialogVisible = false;
+  }
+
+  // ממירה מחרוזת כמו 2027-01-15 לאובייקט Date
+  private toDate(value: string): Date {
+    const [year, month, day] = value.split('-').map(Number);
+    return new Date(year, month - 1, day);
+  }
+
+  // ממירה Date למחרוזת בפורמט 2027-01-15, כמו שאר הסדנאות
+  private toDateString(value: Date | string): string {
+    if (typeof value === 'string') return value;
+    const month = String(value.getMonth() + 1).padStart(2, '0');
+    const day = String(value.getDate()).padStart(2, '0');
+    return `${value.getFullYear()}-${month}-${day}`;
   }
 }
